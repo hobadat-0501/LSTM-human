@@ -1,0 +1,10 @@
+{
+  "width": 640,
+  "height": 480,
+  "fx": 525.0,
+  "fy": 525.0,
+  "cx": 319.5,
+  "cy": 239.5,
+  "approximate": true,
+  "note": "Replace these example intrinsics with a calibration of the actual Astra S RGB stream."
+}

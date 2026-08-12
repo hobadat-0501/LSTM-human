@@ -1,0 +1,9 @@
+weights/*
+!weights/.gitkeep
+logs/
+*.csv
+*.pt
+*.json
+!calibration_astra_s.example.json
+__pycache__/
+*.pyc

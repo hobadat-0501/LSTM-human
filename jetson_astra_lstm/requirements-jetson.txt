@@ -1,0 +1,7 @@
+# Use the Jetson/NVIDIA PyTorch wheel instead of installing the newest PyPI
+# torch, which is not built for Jetson Nano.
+numpy>=1.19,<2.0
+
+# OpenCV should normally come from JetPack:
+# sudo apt install python3-opencv
+# The Astra OpenNI2 Python binding is supplied with Orbbec's OpenNI SDK.
