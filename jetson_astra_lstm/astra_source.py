@@ -36,8 +36,9 @@ def _load_openni2():
             return openni2
         except ImportError as exc:
             raise RuntimeError(
-                "OpenNI2 Python binding not found. Install the Astra/OpenNI2 "
-                "binding supplied with Orbbec's OpenNI SDK."
+                "OpenNI2 Python binding not found. Run "
+                "bash jetson_astra_lstm/install_openni2_astra.sh; the native "
+                "Linux ARM64 Astra SDK is still required separately."
             ) from exc
 
 
@@ -51,12 +52,26 @@ class AstraSFrameSource(object):
         self._initialize()
 
     def _initialize(self):
-        if self.config.openni_path:
-            self.openni2.initialize(self.config.openni_path)
-        else:
-            self.openni2.initialize()
+        try:
+            if self.config.openni_path:
+                self.openni2.initialize(self.config.openni_path)
+            else:
+                self.openni2.initialize()
+        except Exception as exc:
+            path = self.config.openni_path or "<default search path>"
+            raise RuntimeError(
+                "OpenNI2 native runtime could not be loaded from {}: {}. "
+                "Set OPENNI2_REDIST to the Redist directory containing "
+                "libOpenNI2.so.".format(path, exc)
+            ) from exc
 
-        self.device = self.openni2.Device.open_any()
+        try:
+            self.device = self.openni2.Device.open_any()
+        except Exception as exc:
+            raise RuntimeError(
+                "Astra S was not detected by OpenNI2: {}. Check USB power, "
+                "permissions, driver files, and the OpenNI2 SDK.".format(exc)
+            ) from exc
         self.depth_stream = self.device.create_depth_stream()
         self.color_stream = self.device.create_color_stream()
 

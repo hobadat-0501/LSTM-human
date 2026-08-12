@@ -1,7 +1,10 @@
-# Use the Jetson/NVIDIA PyTorch wheel instead of installing the newest PyPI
-# torch, which is not built for Jetson Nano.
-numpy>=1.19,<2.0
+# install_jetson.sh pins NumPy to the version used by NVIDIA's JetPack 6.1
+# PyTorch wheel. Do not replace the Jetson/NVIDIA torch wheel with PyPI torch.
+numpy==1.26.1
+
+# Pure-Python ctypes binding. The native libOpenNI2.so and Astra drivers are
+# external Orbbec SDK files and are checked by install_openni2_astra.sh.
+primesense==2.2.0.30.post5
 
 # OpenCV should normally come from JetPack:
 # sudo apt install python3-opencv
-# The Astra OpenNI2 Python binding is supplied with Orbbec's OpenNI SDK.

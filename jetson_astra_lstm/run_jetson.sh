@@ -5,6 +5,16 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${PROJECT_DIR}"
 
+# NVIDIA's Jetson PyTorch verification notes include this path on systems
+# where LLVM supplies a runtime dependency. Keep it optional for JetPack
+# images that do not ship llvm-8.
+if [[ -d /usr/lib/llvm-8/lib ]]; then
+  export LD_LIBRARY_PATH="/usr/lib/llvm-8/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+fi
+if [[ -d /usr/local/cuda/lib64 ]]; then
+  export LD_LIBRARY_PATH="/usr/local/cuda/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+fi
+
 if [[ -z "${OPENNI2_REDIST:-}" ]]; then
   for candidate in "${HOME}/OpenNI2/Redist" "${HOME}/OpenNI-Linux-Arm-2.2/Redist"; do
     if [[ -f "${candidate}/libOpenNI2.so" ]]; then
@@ -15,6 +25,17 @@ if [[ -z "${OPENNI2_REDIST:-}" ]]; then
 fi
 if [[ -n "${OPENNI2_REDIST:-}" ]]; then
   export OPENNI2_DRIVER="${OPENNI2_DRIVER:-${OPENNI2_REDIST}/OpenNI2/Drivers}"
+fi
+
+if [[ -z "${OPENNI2_REDIST:-}" ]]; then
+  echo "ERROR: OPENNI2_REDIST is not set and no Astra OpenNI2 runtime was found." >&2
+  echo "Set it to the Redist directory from the Linux ARM64 Orbbec SDK." >&2
+  exit 1
+fi
+
+if [[ ! -f "${OPENNI2_REDIST}/libOpenNI2.so" ]]; then
+  echo "ERROR: libOpenNI2.so not found under ${OPENNI2_REDIST}" >&2
+  exit 1
 fi
 
 OPENNI_ARGS=()

@@ -1,4 +1,4 @@
-# Astra S + LSTM trên Jetson Nano
+# Astra S + LSTM trên Jetson (ARM64)
 
 Module này chạy pipeline RGB-D thời gian thực:
 
@@ -20,19 +20,25 @@ bị OpenNI legacy. Tài liệu chính thức:
 - [Orbbec OpenNI SDK](https://github.com/orbbec/OpenNI_SDK)
 - [OrbbecSDK và danh sách thiết bị](https://github.com/orbbec/OrbbecSDK)
 
-Trên Jetson Nano, cài runtime OpenNI2 và Python binding tương ứng từ gói
-Orbbec, sau đó đặt đường dẫn runtime, ví dụ:
+Trên Jetson, cài runtime OpenNI2 Linux ARM64 và Python binding tương ứng từ
+gói Orbbec, sau đó đặt đường dẫn runtime, ví dụ:
 
 ```bash
-export OPENNI2_REDIST=$HOME/OpenNI2
-export OPENNI2_DRIVER=$HOME/OpenNI2/Drivers
+export OPENNI2_REDIST=$HOME/OpenNI-Linux-Arm-2.2/Redist
+export OPENNI2_DRIVER=$OPENNI2_REDIST/OpenNI2/Drivers
 python3 -c "from primesense import openni2; print('OpenNI2 OK')"
 ```
 
 Một số binding dùng tên module `openni` thay cho `primesense`; chương trình
 hỗ trợ cả hai tên. Kiểm tra thêm quyền USB và cấp nguồn ổn định cho camera.
 
-## 2. Clone và cài dependency trên Jetson Nano
+## 2. Xác định JetPack và cài dependency
+
+Log Jetson có `Linux 5.15`, Ubuntu 22.04, Python 3.10 và `aarch64`. Đây là
+Jetson Orin/T234 chạy JetPack 6.1 (L4T 36.4), không phải Jetson Nano đời cũ
+T210. Bộ cài tự nhận diện L4T 36.4 và dùng wheel PyTorch CUDA của NVIDIA
+dành cho Python 3.10. Nếu thiết bị thực sự là Nano đời cũ, cần dùng wheel
+phù hợp JetPack 4.x thay vì wheel JetPack 6.1.
 
 Repo đã chứa checkpoint LSTM và MobileNet-SSD weights, nên không cần tải model
 ngoài. File driver OpenNI2/Python binding không thể đóng gói trong repo vì phụ
@@ -44,23 +50,43 @@ cd LSTM-human
 bash jetson_astra_lstm/install_jetson.sh
 ```
 
-Không cài PyTorch bản x86 mới nhất bằng pip. Trên Jetson Nano hãy dùng wheel
-PyTorch tương ứng với JetPack đã cài; script setup chỉ cài NumPy, OpenCV hệ
-thống và các thư viện nhẹ. Kiểm tra runtime:
+Script trên cài OpenCV/Numpy, `libopenblas-dev`, cuSPARSELt, binding
+`primesense` và PyTorch Jetson. PyTorch được tải từ NVIDIA; không chạy
+`pip install torch` bản PyPI/x86. Wheel mặc định của JetPack 6.1 khoảng
+807 MB, nên cần mạng và đủ dung lượng. Có thể thay wheel bằng file/URL khác:
 
 ```bash
-export OPENNI2_REDIST=$HOME/OpenNI2/Redist
+export TORCH_INSTALL=/path/to/torch-cp310-cp310-linux_aarch64.whl
+bash jetson_astra_lstm/install_jetson_torch.sh
+```
+
+Nếu gói OpenNI2 chưa nằm ở vị trí tự nhận diện, đặt SDK trước khi kiểm tra:
+
+```bash
+export OPENNI2_REDIST=$HOME/OpenNI-Linux-Arm-2.2/Redist
 export OPENNI2_DRIVER=$OPENNI2_REDIST/OpenNI2/Drivers
+bash jetson_astra_lstm/install_openni2_astra.sh --camera
 python3 -m jetson_astra_lstm.check_jetson --camera
 ```
 
-Nếu OpenNI2 Python binding chưa có, cài binding `primesense`/`openni` từ gói
-Python đi kèm Orbbec OpenNI SDK. Kiểm tra tối thiểu:
+`OPENNI2_REDIST` phải trỏ tới thư mục có `libOpenNI2.so`; bên trong phải có
+`OpenNI2/Drivers` chứa driver Astra S. Phải dùng gói Linux ARM64, không dùng
+SDK Windows hoặc Linux x86. Bộ SDK legacy cho Astra S lấy từ
+[Orbbec OpenNI SDK](https://github.com/orbbec/OpenNI_SDK). Nếu chỉ muốn cài
+binding trước khi có camera/SDK, chạy:
+
+```bash
+bash jetson_astra_lstm/install_openni2_astra.sh
+```
+
+Sau khi cắm camera, kiểm tra USB bằng `lsusb` rồi chạy lại lệnh `--camera`.
+
+Nếu cần kiểm tra riêng binding, chạy:
 
 ```text
-python3 -c "from primesense import openni2; print('OpenNI2 OK')"
+python3 -c "from primesense import openni2; print('OpenNI2 binding OK')"
 # hoặc:
-python3 -c "from openni import openni2; print('OpenNI2 OK')"
+python3 -c "from openni import openni2; print('OpenNI2 binding OK')"
 ```
 
 Nếu cài từ một thư mục khác, truyền `--openni-path` khi chạy hoặc export

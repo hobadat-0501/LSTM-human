@@ -28,6 +28,13 @@ def check_file(path, label):
     print("OK {:<16} {} ({} bytes)".format(label, path, size))
 
 
+def _torch_install_hint():
+    return (
+        "Run bash jetson_astra_lstm/install_jetson_torch.sh, or set "
+        "TORCH_INSTALL to the NVIDIA wheel matching JetPack and Python."
+    )
+
+
 def main(argv=None):
     args = parse_args(argv)
     failures = []
@@ -65,9 +72,9 @@ def main(argv=None):
         import torch
         print("OK PyTorch         {}".format(torch.__version__))
         print("   CUDA available: {}".format(torch.cuda.is_available()))
-    except ImportError as exc:
-        failures.append("PyTorch missing: {}".format(exc))
-        print("FAIL PyTorch missing")
+    except Exception as exc:
+        failures.append("PyTorch unavailable: {} ({})".format(exc, _torch_install_hint()))
+        print("FAIL PyTorch       {}".format(exc))
 
     try:
         from .lstm_runtime import LSTMRuntime
@@ -103,7 +110,11 @@ def main(argv=None):
                 )
             )
         except Exception as exc:
-            failures.append("Astra S camera failed: {}".format(exc))
+            failures.append(
+                "Astra S camera failed: {} Set OPENNI2_REDIST to the Linux "
+                "ARM64 Orbbec OpenNI2/Redist directory and run "
+                "bash jetson_astra_lstm/install_openni2_astra.sh --camera.".format(exc)
+            )
             print("FAIL Astra S camera: {}".format(exc))
     else:
         print("SKIP Astra S       pass --camera to test USB/OpenNI2")

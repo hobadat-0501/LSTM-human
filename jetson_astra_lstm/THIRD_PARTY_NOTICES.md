@@ -22,4 +22,6 @@ This deployment contains or uses the following external components:
 
 The runtime uses the NVIDIA Jetson-compatible PyTorch wheel and the OpenCV
 package supplied by JetPack/Ubuntu. Their respective licenses remain with
-their upstream projects.
+their upstream projects. JetPack 6.1 setup also downloads NVIDIA cuSPARSELt
+from the official redistributable archive; it is verified and installed by
+`install_cusparselt_jetson.sh`, not stored in this repository.

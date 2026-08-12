@@ -35,17 +35,18 @@ Dijkstra global path
 - `generate_complex_scenarios.m` — five maps including `all_cases_validation`.
 - `python/train_lstm.py` — multitask trajectory/maneuver trainer.
 - `jetson_astra_lstm/` — Astra S RGB-D person detection, 3D position/speed,
-  and Jetson Nano LSTM direction forecasting.
+  and Jetson ARM64 LSTM direction forecasting.
 
-## Astra S + Jetson Nano
+## Astra S + Jetson ARM64
 
 The deployable RGB-D pipeline and hardware setup are documented in
 [`jetson_astra_lstm/README.md`](jetson_astra_lstm/README.md). It uses OpenNI2
 for the legacy Astra S stream, a lightweight OpenCV DNN person detector, a
 depth-aware tracker, and a packaged four-feature LSTM checkpoint plus
 MobileNet-SSD weights. The module also contains Jetson setup, calibration,
-pre-flight, systemd, and camera-domain retraining tools. The Astra S OpenNI2
-driver/Python binding remains an external Orbbec SDK dependency.
+pre-flight, systemd, PyTorch-wheel installation, OpenNI2 binding checks, and
+camera-domain retraining tools. The Astra S OpenNI2 native driver remains an
+external Orbbec SDK dependency.
 
 ## First run
 
