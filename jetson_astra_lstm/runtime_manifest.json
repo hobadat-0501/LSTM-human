@@ -1,0 +1,24 @@
+{
+  "package_version": "0.2.0",
+  "camera": "Orbbec Astra S",
+  "camera_api": "OpenNI2 legacy / Orbbec SDK v1",
+  "input_features": ["x_m", "z_m", "vx_mps", "vz_mps"],
+  "history_steps": 8,
+  "horizon_steps": 15,
+  "sample_time_s": 0.05,
+  "model": {
+    "path": "models/best_probabilistic_lstm.pt",
+    "sha256": "D59500218E87F4E806BE4750BAFA4C5FBE4969BA44A9E78BC34318D14747A0E7",
+    "bytes": 378316,
+    "type": "legacy_probabilistic_trajectory_lstm"
+  },
+  "detector": {
+    "prototxt": "weights/MobileNetSSD_deploy.prototxt",
+    "caffemodel": "weights/MobileNetSSD_deploy.caffemodel",
+    "caffemodel_sha256": "52EED8BE80522C152A17FB56740DE705B79881BDE1A167E0E747310523685FC7",
+    "caffemodel_bytes": 23306119,
+    "class": "person",
+    "backend": "OpenCV DNN"
+  },
+  "metric_warning": "The bundled LSTM was trained on simulated trajectories. Re-train with Astra S logs for deployment accuracy."
+}

@@ -33,8 +33,8 @@ def parse_args(argv=None):
     )
     parser.add_argument(
         "--model",
-        default="models/lstm_mppi_robust/best_probabilistic_lstm.pt",
-        help="PyTorch checkpoint; an existing 4-feature model is supported.",
+        default="jetson_astra_lstm/models/best_probabilistic_lstm.pt",
+        help="PyTorch checkpoint; the packaged checkpoint is used by default.",
     )
     parser.add_argument(
         "--detector-prototxt",
@@ -46,7 +46,7 @@ def parse_args(argv=None):
     )
     parser.add_argument("--detector-backend", choices=("auto", "cuda", "cpu"), default="auto")
     parser.add_argument("--min-confidence", type=float, default=0.45)
-    parser.add_argument("--calibration", default="jetson_astra_lstm/calibration_astra_s.example.json")
+    parser.add_argument("--calibration", default="jetson_astra_lstm/config/astra_s_calibration.json")
     parser.add_argument("--openni-path", default=None, help="OpenNI2 redist directory, if not in the environment.")
     parser.add_argument("--width", type=int, default=640)
     parser.add_argument("--height", type=int, default=480)
@@ -185,6 +185,10 @@ def main(argv=None):
         raise FileNotFoundError(
             "LSTM checkpoint not found: {}. Copy a checkpoint or pass --model.".format(args.model)
         )
+    if not os.path.isfile(args.calibration):
+        raise FileNotFoundError(
+            "Calibration file not found: {}. Run calibrate_astra.py first.".format(args.calibration)
+        )
     if not os.path.isfile(args.detector_prototxt):
         raise FileNotFoundError(
             "Detector prototxt not found: {}. Run scripts/download_mobilenet_ssd.sh.".format(args.detector_prototxt)
@@ -201,6 +205,11 @@ def main(argv=None):
         fallback_width=args.width,
         fallback_height=args.height,
     )
+    if calibration.approximate:
+        print(
+            "WARNING: using approximate Astra intrinsics from {}. "
+            "Run calibrate_astra.py for metric position accuracy.".format(args.calibration)
+        )
     detector = MobileNetSSDDetector(
         args.detector_prototxt,
         args.detector_model,
@@ -212,7 +221,7 @@ def main(argv=None):
             width=args.width,
             height=args.height,
             fps=args.fps,
-            openni_path=args.openni_path,
+            openni_path=args.openni_path or os.environ.get("OPENNI2_REDIST"),
             depth_scale_m=args.depth_scale_m,
         )
     )

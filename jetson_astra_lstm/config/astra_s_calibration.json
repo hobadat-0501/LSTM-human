@@ -1,0 +1,11 @@
+{
+  "width": 640,
+  "height": 480,
+  "fx": 525.0,
+  "fy": 525.0,
+  "cx": 319.5,
+  "cy": 239.5,
+  "dist_coeffs": [],
+  "approximate": true,
+  "note": "Run python3 -m jetson_astra_lstm.calibrate_astra --output jetson_astra_lstm/config/astra_s_calibration.json"
+}

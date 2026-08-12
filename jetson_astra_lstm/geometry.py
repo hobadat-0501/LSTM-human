@@ -11,13 +11,19 @@ import numpy as np
 class CameraIntrinsics(object):
     """Pinhole intrinsics for the colour image used by the detector."""
 
-    def __init__(self, width, height, fx, fy, cx, cy):
+    def __init__(self, width, height, fx, fy, cx, cy,
+                 dist_coeffs=None, approximate=False):
         self.width = int(width)
         self.height = int(height)
         self.fx = float(fx)
         self.fy = float(fy)
         self.cx = float(cx)
         self.cy = float(cy)
+        self.dist_coeffs = np.asarray(
+            dist_coeffs if dist_coeffs is not None else [],
+            dtype=np.float32,
+        ).reshape(-1)
+        self.approximate = bool(approximate)
         if self.width <= 0 or self.height <= 0:
             raise ValueError("Camera dimensions must be positive.")
         if self.fx <= 0.0 or self.fy <= 0.0:
@@ -34,6 +40,8 @@ class CameraIntrinsics(object):
             data["fy"],
             data.get("cx", 0.5 * data.get("width", fallback_width)),
             data.get("cy", 0.5 * data.get("height", fallback_height)),
+            data.get("dist_coeffs", []),
+            data.get("approximate", False),
         )
 
     def scaled_to(self, width, height):
@@ -49,6 +57,8 @@ class CameraIntrinsics(object):
             self.fy * sy,
             self.cx * sx,
             self.cy * sy,
+            self.dist_coeffs,
+            self.approximate,
         )
 
     def deproject(self, u, v, depth_m):
@@ -60,8 +70,27 @@ class CameraIntrinsics(object):
         z = float(depth_m)
         if not math.isfinite(z) or z <= 0.0:
             return None
-        x = (float(u) - self.cx) * z / self.fx
-        y = (float(v) - self.cy) * z / self.fy
+        pixel = np.asarray([[[float(u), float(v)]]], dtype=np.float32)
+        if self.dist_coeffs.size > 0:
+            try:
+                import cv2
+                matrix = np.asarray(
+                    [[self.fx, 0.0, self.cx], [0.0, self.fy, self.cy]],
+                    dtype=np.float32,
+                )
+                normalized = cv2.undistortPoints(
+                    pixel,
+                    matrix,
+                    self.dist_coeffs.reshape(1, -1),
+                ).reshape(2)
+                x = float(normalized[0]) * z
+                y = float(normalized[1]) * z
+            except ImportError:
+                x = (float(u) - self.cx) * z / self.fx
+                y = (float(v) - self.cy) * z / self.fy
+        else:
+            x = (float(u) - self.cx) * z / self.fx
+            y = (float(v) - self.cy) * z / self.fy
         return np.asarray([x, y, z], dtype=np.float32)
 
     def project(self, point_xyz_m):
@@ -69,8 +98,27 @@ class CameraIntrinsics(object):
         point = np.asarray(point_xyz_m, dtype=np.float32).reshape(3)
         if not np.isfinite(point).all() or point[2] <= 1e-6:
             return None
-        u = self.fx * float(point[0]) / float(point[2]) + self.cx
-        v = self.fy * float(point[1]) / float(point[2]) + self.cy
+        if self.dist_coeffs.size > 0:
+            try:
+                import cv2
+                matrix = np.asarray(
+                    [[self.fx, 0.0, self.cx], [0.0, self.fy, self.cy]],
+                    dtype=np.float32,
+                )
+                projected, _ = cv2.projectPoints(
+                    point.reshape(1, 1, 3),
+                    np.zeros(3, dtype=np.float32),
+                    np.zeros(3, dtype=np.float32),
+                    matrix,
+                    self.dist_coeffs.reshape(1, -1),
+                )
+                u, v = projected.reshape(2)
+            except ImportError:
+                u = self.fx * float(point[0]) / float(point[2]) + self.cx
+                v = self.fy * float(point[1]) / float(point[2]) + self.cy
+        else:
+            u = self.fx * float(point[0]) / float(point[2]) + self.cx
+            v = self.fy * float(point[1]) / float(point[2]) + self.cy
         return float(u), float(v)
 
 

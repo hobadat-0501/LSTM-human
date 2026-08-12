@@ -1,9 +1,16 @@
 weights/*
 !weights/.gitkeep
+!weights/MobileNetSSD_deploy.prototxt
+!weights/MobileNetSSD_deploy.caffemodel
+models/*
+!models/best_probabilistic_lstm.pt
 logs/
 *.csv
 *.pt
 *.json
 !calibration_astra_s.example.json
+!config/*.json
+!runtime_manifest.json
+!models/best_probabilistic_lstm.pt
 __pycache__/
 *.pyc

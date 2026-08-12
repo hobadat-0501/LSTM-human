@@ -1,0 +1,17 @@
+[Unit]
+Description=Astra S RGB-D human tracking and LSTM forecast
+After=network.target
+
+[Service]
+Type=simple
+User=jetson
+WorkingDirectory=/home/jetson/LSTM-human
+Environment=OPENNI2_REDIST=/home/jetson/OpenNI2/Redist
+Environment=OPENNI2_DRIVER=/home/jetson/OpenNI2/Redist/OpenNI2/Drivers
+ExecStart=/home/jetson/LSTM-human/jetson_astra_lstm/run_jetson.sh
+Restart=on-failure
+RestartSec=3
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

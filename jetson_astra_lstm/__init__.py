@@ -5,4 +5,4 @@ Jetson Nano with system OpenCV, an OpenNI2 Python binding, and the Jetson
 PyTorch wheel.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

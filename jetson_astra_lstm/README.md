@@ -32,66 +32,82 @@ python3 -c "from primesense import openni2; print('OpenNI2 OK')"
 Một số binding dùng tên module `openni` thay cho `primesense`; chương trình
 hỗ trợ cả hai tên. Kiểm tra thêm quyền USB và cấp nguồn ổn định cho camera.
 
-## 2. Cài dependency trên Jetson Nano
+## 2. Clone và cài dependency trên Jetson Nano
 
-Không cài PyTorch bản x86 mới nhất bằng pip. Dùng wheel PyTorch được NVIDIA
-đóng gói cho JetPack của Nano, và dùng OpenCV từ JetPack:
-
-```bash
-sudo apt update
-sudo apt install -y python3-opencv python3-pip
-python3 -m pip install --user -r jetson_astra_lstm/requirements-jetson.txt
-```
-
-Tải detector MobileNet-SSD nhẹ:
+Repo đã chứa checkpoint LSTM và MobileNet-SSD weights, nên không cần tải model
+ngoài. File driver OpenNI2/Python binding không thể đóng gói trong repo vì phụ
+thuộc SDK và firmware của camera.
 
 ```bash
-bash jetson_astra_lstm/scripts/download_mobilenet_ssd.sh
+git clone https://github.com/hobadat-0501/LSTM-human.git
+cd LSTM-human
+bash jetson_astra_lstm/install_jetson.sh
 ```
 
-Detector không được commit vào Git vì file `.caffemodel` lớn. Checkpoint
-LSTM hiện có trong workspace là:
+Không cài PyTorch bản x86 mới nhất bằng pip. Trên Jetson Nano hãy dùng wheel
+PyTorch tương ứng với JetPack đã cài; script setup chỉ cài NumPy, OpenCV hệ
+thống và các thư viện nhẹ. Kiểm tra runtime:
+
+```bash
+export OPENNI2_REDIST=$HOME/OpenNI2/Redist
+export OPENNI2_DRIVER=$OPENNI2_REDIST/OpenNI2/Drivers
+python3 -m jetson_astra_lstm.check_jetson --camera
+```
+
+Nếu OpenNI2 Python binding chưa có, cài binding `primesense`/`openni` từ gói
+Python đi kèm Orbbec OpenNI SDK. Kiểm tra tối thiểu:
 
 ```text
-models/lstm_mppi_robust/best_probabilistic_lstm.pt
+python3 -c "from primesense import openni2; print('OpenNI2 OK')"
+# hoặc:
+python3 -c "from openni import openni2; print('OpenNI2 OK')"
 ```
 
-Checkpoint này nhận 4 đặc trưng `[x, z, vx, vz]`, lịch sử 8 frame và dự báo
-15 frame. Có thể copy nó sang Nano, hoặc truyền đường dẫn khác bằng
-`--model`.
+Nếu cài từ một thư mục khác, truyền `--openni-path` khi chạy hoặc export
+`OPENNI2_REDIST`. Camera phải được cấp nguồn USB ổn định và được nhận bởi
+OpenNI2 trước khi chạy chương trình.
 
 ## 3. Hiệu chỉnh camera
 
-`calibration_astra_s.example.json` chỉ là giá trị minh họa. Hãy thay `fx`,
-`fy`, `cx`, `cy` bằng intrinsics của RGB stream Astra S để vị trí mét chính
-xác. `z` là khoảng cách theo trục quang học, `x` dương về bên phải, `y`
-dương hướng xuống.
+`config/astra_s_calibration.json` đã có giá trị mặc định để smoke test, nhưng
+đó chỉ là giá trị gần đúng. Để vị trí mét chính xác, in bàn cờ calibration
+9x6, mỗi ô 25 mm, rồi chạy:
+
+```bash
+python3 -m jetson_astra_lstm.calibrate_astra \
+  --output jetson_astra_lstm/config/astra_s_calibration.json \
+  --cols 9 --rows 6 --square-size-m 0.025 --samples 20 --display
+```
+
+Đưa bàn cờ đi qua giữa, bốn góc và các khoảng nghiêng khác nhau. `z` là
+khoảng cách theo trục quang học, `x` dương về bên phải, `y` dương hướng
+xuống. Có thể dùng `--anchor bottom` để lấy độ sâu gần chân người.
 
 Nếu cần lấy vị trí chân thay vì tâm thân người, chạy với `--anchor bottom`.
 Với người đứng gần mép vùng depth bị rỗ, `--anchor center` thường ổn định hơn.
 
 ## 4. Chạy realtime
 
-Chạy không GUI, phù hợp khi SSH vào Nano:
+Lệnh một bước, dùng các asset đã commit:
 
 ```bash
-python3 -m jetson_astra_lstm.run_astra_lstm \
-  --model models/lstm_mppi_robust/best_probabilistic_lstm.pt \
-  --calibration jetson_astra_lstm/calibration_astra_s.example.json \
-  --csv jetson_astra_lstm/logs/astra_tracks.csv
+./jetson_astra_lstm/run_jetson.sh
 ```
 
 Hiển thị bounding box và đường dự báo:
 
 ```bash
-python3 -m jetson_astra_lstm.run_astra_lstm --display
+./jetson_astra_lstm/run_jetson.sh --display
 ```
 
 Nếu OpenCV DNN trên Nano đã build CUDA, backend `auto` sẽ thử FP16; nếu
 không, nó tự chạy CPU:
 
+`--detector-backend auto` tự thử CUDA FP16 và fallback về CPU khi OpenCV
+JetPack không có DNN CUDA. Có thể ép CPU bằng:
+
 ```bash
-python3 -m jetson_astra_lstm.run_astra_lstm --detector-backend cuda
+./jetson_astra_lstm/run_jetson.sh --detector-backend cpu --max-frames 300
 ```
 
 Nhấn `q` khi có GUI để dừng. Dùng `--max-frames 300` để chạy thử ngắn.
@@ -123,12 +139,38 @@ Góc `direction_angle_deg` lấy 0° là đi ra xa theo trục nhìn, dương l�
 phải, âm là sang trái. Đây là hướng tương đối với camera, không phải hướng
 la bàn.
 
-## 6. Kiểm tra không cần camera
+## 6. Chạy tự động bằng systemd
+
+Sửa `User`, `WorkingDirectory` và đường dẫn OpenNI2 trong
+`astra-lstm.service.example`, sau đó cài:
+
+```bash
+sudo cp jetson_astra_lstm/astra-lstm.service.example /etc/systemd/system/astra-lstm.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now astra-lstm.service
+sudo journalctl -u astra-lstm.service -f
+```
+
+## 7. Kiểm tra không cần camera
 
 ```bash
 python3 -m unittest jetson_astra_lstm.tests.test_jetson_pipeline
 ```
 
-Các test kiểm tra deprojection, tính vận tốc từ depth, nhãn hướng và kích
-thước đầu ra LSTM. Độ chính xác thực tế vẫn cần kiểm thử với Astra S đã
-calibrate, dữ liệu người thật và khoảng cách hoạt động cụ thể.
+Các test kiểm tra deprojection, tính vận tốc từ depth, nhãn hướng, checkpoint
+và kích thước đầu ra LSTM. `runtime_manifest.json` lưu kích thước/hash của
+model đã đóng gói.
+
+## 8. Giới hạn triển khai
+
+Checkpoint đi kèm được train từ trajectory mô phỏng. Nó cho phép pipeline
+chạy end-to-end ngay trên Jetson, nhưng độ chính xác dự đoán người thật chưa
+được chứng nhận. Nên ghi nhiều phiên đi bộ bằng CSV rồi train lại:
+
+```bash
+python3 -m jetson_astra_lstm.train_camera_lstm \
+  --csv jetson_astra_lstm/logs/astra_tracks.csv \
+  --output jetson_astra_lstm/models/astra_camera_lstm.pt
+```
+
+Trainer chia theo nhóm `session_id::track_id`; cần tối thiểu ba nhóm độc lập.

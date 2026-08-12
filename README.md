@@ -42,8 +42,10 @@ Dijkstra global path
 The deployable RGB-D pipeline and hardware setup are documented in
 [`jetson_astra_lstm/README.md`](jetson_astra_lstm/README.md). It uses OpenNI2
 for the legacy Astra S stream, a lightweight OpenCV DNN person detector, a
-depth-aware tracker, and the existing four-feature LSTM checkpoint. The
-module also contains a trainer for camera-domain CSV logs.
+depth-aware tracker, and a packaged four-feature LSTM checkpoint plus
+MobileNet-SSD weights. The module also contains Jetson setup, calibration,
+pre-flight, systemd, and camera-domain retraining tools. The Astra S OpenNI2
+driver/Python binding remains an external Orbbec SDK dependency.
 
 ## First run
 
